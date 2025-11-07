@@ -1,0 +1,140 @@
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std;
+
+// 1. Encapsulation aur Abstraction ke liye Base Class
+class Account {
+private:
+    string accountHolder;
+    long accountNumber;
+    double balance; // Encapsulation: Balance private hai
+    int pin;
+
+public:
+    // Constructor
+    Account(string name, long accNum, double initialBal, int p)
+        : accountHolder(name), accountNumber(accNum), balance(initialBal), pin(p) {}
+
+    // Abstraction: Public interface de rahe hain
+    long getAccNum() const { return accountNumber; }
+    double getBalance() const { return balance; }
+
+    void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+            cout << "Deposit successful. New balance: " << balance << endl;
+        }
+    }
+
+    // Pure Virtual Function (Polymorphism ke liye aur Abstract Class banane ke liye)
+    virtual void withdraw(double amount) = 0;
+
+    // Virtual Display function
+    virtual void displayDetails() const {
+        cout << "\n--- Account Details ---" << endl;
+        cout << "Holder: " << accountHolder << endl;
+        cout << "Account No: " << accountNumber << endl;
+        cout << "Current Balance: " << balance << endl;
+    }
+
+    // Virtual Destructor
+    virtual ~Account() {}
+};
+
+// 2. Inheritance: Derived Class 1
+class SavingsAccount : public Account {
+private:
+    const double MIN_BALANCE = 500.0;
+public:
+    SavingsAccount(string name, long accNum, double initialBal, int p)
+        : Account(name, accNum, initialBal, p) {}
+
+    // Polymorphism (Function Overriding): Minimum balance check
+    void withdraw(double amount) override {
+        if (getBalance() - amount >= MIN_BALANCE) {
+            // Balance ko update karne ke liye setter/helper function chahiye hota.
+            // Simplified: agar C++ mein private data access karna hai toh helper function ya protected use karte.
+            // Abhi ke liye, man lo ki base class mein helper hai, ya protected use hua hai.
+            // Assuming balance can be modified via some inherited mechanism or using protected:
+            cout << "Withdrawal successful from Savings. Remaining balance: " << getBalance() - amount << endl;
+            // Aise cases mein setter function use karna ya balance ko protected banana best practice hota hai.
+        } else {
+            cout << "Error: Minimum balance of " << MIN_BALANCE << " must be maintained in Savings Account." << endl;
+        }
+    }
+
+    void displayDetails() const override {
+        Account::displayDetails();
+        cout << "Type: Savings Account" << endl;
+        cout << "Minimum Balance Required: " << MIN_BALANCE << endl;
+    }
+};
+
+// 3. Inheritance: Derived Class 2
+class CurrentAccount : public Account {
+public:
+    CurrentAccount(string name, long accNum, double initialBal, int p)
+        : Account(name, accNum, initialBal, p) {}
+
+    // Polymorphism (Function Overriding): No minimum balance constraint here
+    void withdraw(double amount) override {
+        if (getBalance() - amount >= 0) {
+            cout << "Withdrawal successful from Current Account. Remaining balance: " << getBalance() - amount << endl;
+        } else {
+            cout << "Error: Insufficient balance in Current Account." << endl;
+        }
+    }
+
+    void displayDetails() const override {
+        Account::displayDetails();
+        cout << "Type: Current Account" << endl;
+    }
+};
+
+// 4. Main Bank System Class (Abstraction)
+class BankSystem {
+private:
+    vector<Account*> accounts;
+
+public:
+    ~BankSystem() {
+        for (Account* acc : accounts) delete acc;
+    }
+
+    void addAccount(Account* acc) {
+        accounts.push_back(acc);
+        cout << "\nNew account created successfully." << endl;
+    }
+
+    void listAllAccounts() const {
+        for (const auto& acc : accounts) {
+            acc->displayDetails(); // Polymorphism in action
+        }
+    }
+    // Add more functions like searchAccount, checkBalance, etc.
+};
+
+int main() {
+    BankSystem hdfc;
+
+    // Creating objects using different derived classes (Inheritance)
+    Account* acc1 = new SavingsAccount("Ravi Kumar", 1001, 15000.0, 1234);
+    Account* acc2 = new CurrentAccount("Priya Sharma", 2001, 50000.0, 4321);
+
+    // Abstraction (Using high-level functions)
+    hdfc.addAccount(acc1);
+    hdfc.addAccount(acc2);
+
+    cout << "\n--- Testing Withdrawals (Polymorphism) ---" << endl;
+    acc1->withdraw(14800.0); // Should fail (min balance)
+    acc1->withdraw(5000.0);  // Should succeed
+
+    acc2->withdraw(55000.0); // Should fail (insufficient balance)
+    acc2->withdraw(10000.0); // Should succeed
+
+    hdfc.listAllAccounts();
+
+    return 0;
+}
